@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f0f1a"/>
+      <stop offset="100%" stop-color="#1a1a2e"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="64" fill="url(#bg)"/>
+  <!-- Calculator keypad -->
+  <rect x="130" y="320" width="252" height="140" rx="12" fill="#1a1a2e" stroke="#2a2a3e" stroke-width="3"/>
+  <rect x="146" y="334" width="108" height="32" rx="6" fill="#0f0f1a" stroke="#2a2a3e" stroke-width="2"/>
+  <rect x="262" y="334" width="52" height="32" rx="6" fill="#ff6b35" opacity="0.7"/>
+  <rect x="322" y="334" width="44" height="32" rx="6" fill="#0f0f1a" stroke="#2a2a3e" stroke-width="2"/>
+  <rect x="146" y="374" width="52" height="32" rx="6" fill="#0f0f1a" stroke="#2a2a3e" stroke-width="2"/>
+  <rect x="206" y="374" width="52" height="32" rx="6" fill="#0f0f1a" stroke="#2a2a3e" stroke-width="2"/>
+  <rect x="266" y="374" width="52" height="32" rx="6" fill="#0f0f1a" stroke="#2a2a3e" stroke-width="2"/>
+  <rect x="326" y="374" width="40" height="32" rx="6" fill="#0f0f1a" stroke="#2a2a3e" stroke-width="2"/>
+  <rect x="146" y="414" width="52" height="32" rx="6" fill="#0f0f1a" stroke="#2a2a3e" stroke-width="2"/>
+  <rect x="206" y="414" width="52" height="32" rx="6" fill="#0f0f1a" stroke="#2a2a3e" stroke-width="2"/>
+  <rect x="266" y="414" width="52" height="32" rx="6" fill="#0f0f1a" stroke="#2a2a3e" stroke-width="2"/>
+  <rect x="326" y="414" width="40" height="32" rx="6" fill="#0f0f1a" stroke="#2a2a3e" stroke-width="2"/>
+  <!-- Growth arrow -->
+  <polygon points="256,70 330,180 290,180 290,260 222,260 222,180 182,180" fill="#ff6b35" opacity="0.85"/>
+  <!-- Rupee symbol -->
+  <text x="256" y="320" text-anchor="middle" font-size="36" font-family="system-ui" fill="#e0e0e0" opacity="0.6" font-weight="700"></text>
+</svg>

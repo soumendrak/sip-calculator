@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SIP & Investment Calculator</title>
+<style>
+:root {
+  --bg: #0f0f1a;
+  --surface: #1a1a2e;
+  --accent: #ff6b35;
+  --accent-dim: rgba(255, 107, 53, 0.12);
+  --text: #e0e0e0;
+  --text-dim: #9090a0;
+  --green: #4caf50;
+  --blue: #4fc3f7;
+  --purple: #ba68c8;
+  --border: #2a2a3e;
+  --radius: 8px;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  line-height: 1.5;
+}
+
+header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 16px 24px;
+  text-align: center;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+header h1 { font-size: 1.25rem; font-weight: 600; color: var(--accent); }
+header p { font-size: 0.8rem; color: var(--text-dim); margin-top: 2px; }
+
+.container { max-width: 1000px; margin: 0 auto; padding: 24px 16px; }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  margin-bottom: 16px;
+}
+.card h2 { font-size: 1rem; margin-bottom: 16px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 500; }
+
+/* Layout */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 700px) { .grid-2 { grid-template-columns: 1fr; } }
+
+/* Inputs */
+.input-row { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 16px; }
+.input-group { display: flex; flex-direction: column; gap: 4px; }
+.input-group label { font-size: 0.75rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; }
+.input-group input, .input-group select {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  font-size: 0.95rem;
+  width: 160px;
+}
+.input-group input:focus, .input-group select:focus { outline: none; border-color: var(--accent); }
+.input-group input.wide { width: 200px; }
+.input-group .hint { font-size: 0.7rem; color: var(--text-dim); }
+
+.btn {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  padding: 10px 20px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: opacity 0.2s;
+}
+.btn:hover { opacity: 0.85; }
+
+/* Results */
+.result-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.result-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  text-align: center;
+}
+.result-label { font-size: 0.7rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+.result-value { font-size: 1.4rem; font-weight: 700; }
+.result-sub { font-size: 0.75rem; color: var(--text-dim); margin-top: 2px; }
+
+.highlight { color: var(--accent); }
+.green { color: var(--green); }
+.blue { color: var(--blue); }
+
+/* Goal tracking */
+.goal-section { margin-top: 16px; }
+.goal-bar { margin-bottom: 14px; }
+.goal-header { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 0.85rem; }
+.goal-track { height: 10px; background: var(--bg); border-radius: 5px; overflow: hidden; }
+.goal-fill { height: 100%; border-radius: 5px; transition: width 0.5s ease; }
+
+/* Compare bars */
+.bar-chart { margin-top: 16px; }
+.bar-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; font-size: 0.85rem; }
+.bar-label { width: 80px; text-align: right; flex-shrink: 0; color: var(--text-dim); }
+.bar-track { flex: 1; height: 28px; background: var(--bg); border-radius: var(--radius); overflow: hidden; position: relative; }
+.bar-fill { height: 100%; border-radius: var(--radius); display: flex; align-items: center; justify-content: flex-end; padding-right: 8px; font-size: 0.75rem; font-weight: 600; transition: width 0.5s ease; }
+.bar-fill.sip { background: var(--accent); }
+.bar-fill.lumpsum { background: var(--blue); }
+
+/* Comparison diff */
+.comparison { display: flex; gap: 16px; align-items: center; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
+.comp-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 20px;
+  text-align: center;
+  min-width: 150px;
+}
+.comp-card .big { font-size: 1.2rem; font-weight: 700; }
+
+/* Table */
+table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 12px; }
+th, td { text-align: right; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--text-dim); font-weight: 500; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px; }
+tr:hover { background: rgba(255,255,255,0.02); }
+
+/* Slider */
+.slider-container { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.slider-container input[type="range"] {
+  flex: 1;
+  -webkit-appearance: none;
+  height: 6px;
+  background: var(--border);
+  border-radius: 3px;
+  outline: none;
+}
+.slider-container input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px; height: 18px;
+  background: var(--accent);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.slider-val { min-width: 48px; text-align: center; font-weight: 600; color: var(--accent); }
+
+/* Presets */
+.presets { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.preset-btn {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  padding: 4px 10px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-size: 0.75rem;
+  transition: all 0.2s;
+}
+.preset-btn:hover { border-color: var(--accent); color: var(--text); }
+
+footer { text-align: center; padding: 20px; color: var(--text-dim); font-size: 0.75rem; border-top: 1px solid var(--border); margin-top: 32px; }
+footer a { color: var(--accent); text-decoration: none; }
+
+.warning { color: var(--accent); font-size: 0.8rem; margin-top: 12px; text-align: center; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1> SIP & Investment Calculator</h1>
+  <p>Project your wealth. Compare SIP vs Lumpsum. Track your goals.</p>
+</header>
+
+<div class="container">
+
+  <!-- INPUT CARD -->
+  <div class="card">
+    <h2>Calculator</h2>
+
+    <div class="presets">
+      <span style="font-size:0.75rem;color:var(--text-dim);margin-right:4px;">Presets:</span>
+      <button class="preset-btn" onclick="setPreset(10000,12,10,6)">10K, 12%, 10yr</button>
+      <button class="preset-btn" onclick="setPreset(25000,12,20,6)">25K, 12%, 20yr</button>
+      <button class="preset-btn" onclick="setPreset(50000,15,25,6)">50K, 15%, 25yr</button>
+      <button class="preset-btn" onclick="setPreset(15000,10,15,7)">15K, 10%, 15yr, 7% infl</button>
+    </div>
+
+    <div class="input-row">
+      <div class="input-group">
+        <label>Monthly SIP ()</label>
+        <input id="sip-amount" type="number" value="25000" min="500" step="500">
+      </div>
+      <div class="input-group">
+        <label>Expected Return (% p.a.)</label>
+        <input id="return-rate" type="number" value="12" min="1" max="50" step="0.5">
+      </div>
+      <div class="input-group">
+        <label>Time Period (years)</label>
+        <input id="years" type="number" value="20" min="1" max="50" step="1">
+      </div>
+      <div class="input-group">
+        <label>Inflation Rate (%)</label>
+        <input id="inflation" type="number" value="6" min="0" max="20" step="0.5">
+        <span class="hint">0 = no adjustment</span>
+      </div>
+      <div class="input-group">
+        <label>Lumpsum Amount ()</label>
+        <input id="lumpsum" type="number" value="0" min="0" step="1000" class="wide">
+        <span class="hint">0 = auto (SIP total invested)</span>
+      </div>
+    </div>
+
+    <button class="btn" onclick="calculate()">Calculate</button>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="card" id="results-card" style="display:none">
+    <h2>Results</h2>
+    <div class="result-grid" id="result-grid"></div>
+
+    <div class="grid-2" style="margin-top:20px">
+      <div>
+        <h2 style="margin-top:0">SIP vs Lumpsum</h2>
+        <div class="bar-chart" id="compare-chart"></div>
+        <div class="comparison" id="compare-summary"></div>
+      </div>
+      <div>
+        <h2 style="margin-top:0">Goal Tracking</h2>
+        <div class="goal-section" id="goal-section"></div>
+        <div class="goal-section">
+          <label style="font-size:0.75rem;color:var(--text-dim)">Add custom goal:</label>
+          <div style="display:flex;gap:8px;margin-top:4px;align-items:center">
+            <input id="goal-name" placeholder="Goal name" style="background:var(--bg);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:var(--radius);font-size:0.85rem;flex:1">
+            <input id="goal-target" type="number" placeholder="Target ()" style="background:var(--bg);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:var(--radius);font-size:0.85rem;width:140px">
+            <button class="btn" style="padding:6px 14px;font-size:0.8rem" onclick="addGoal()">+ Add</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROJECTION TABLE -->
+  <div class="card" id="projection-card" style="display:none">
+    <h2>Year-by-Year Projection</h2>
+    <div style="overflow-x:auto">
+      <table id="projection-table">
+        <thead><tr><th>Year</th><th>SIP Invested</th><th>SIP Corpus</th><th>Gain</th><th>Inflation-Adj</th><th>Lumpsum Corpus</th></tr></thead>
+        <tbody id="projection-tbody"></tbody>
+      </table>
+    </div>
+    <p class="warning">* Returns are illustrative. Past performance does not guarantee future results. Equity investments are subject to market risks.</p>
+  </div>
+
+</div>
+
+<footer>
+  SIP Calculator &mdash; <a href="https://github.com/soumendrak/sip-calculator" target="_blank">GitHub</a> &mdash; MIT License
+</footer>
+
+<script>
+// ============ COMPUTATION ============
+function fmt(n) { return new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(n); }
+function fmtDec(n) { return new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n); }
+
+// SIP future value: FV = P * ((1+r)^n - 1) / r * (1+r)
+// where P = monthly, r = monthly rate, n = total months
+function sipFV(monthly, annualRate, years) {
+  const r = annualRate / 100 / 12;
+  const n = years * 12;
+  if (r === 0) return monthly * n;
+  return monthly * ((Math.pow(1 + r, n) - 1) / r) * (1 + r);
+}
+
+// Lumpsum future value: FV = P * (1 + r)^n
+function lumpsumFV(principal, annualRate, years) {
+  const r = annualRate / 100;
+  return principal * Math.pow(1 + r, years);
+}
+
+// Inflation-adjusted value
+function inflationAdj(value, inflationRate, years) {
+  return value / Math.pow(1 + inflationRate / 100, years);
+}
+
+// ============ GOALS ============
+const GOALS_KEY = 'sip-goals';
+let customGoals = [];
+function loadGoals() {
+  try { customGoals = JSON.parse(localStorage.getItem(GOALS_KEY)) || []; }
+  catch(e) { customGoals = []; }
+}
+function saveGoals() { localStorage.setItem(GOALS_KEY, JSON.stringify(customGoals)); }
+
+function addGoal() {
+  const name = document.getElementById('goal-name').value.trim();
+  const target = parseFloat(document.getElementById('goal-target').value);
+  if (!name || isNaN(target) || target <= 0) { alert('Enter goal name and target amount.'); return; }
+  customGoals.push({ name, target });
+  document.getElementById('goal-name').value = '';
+  document.getElementById('goal-target').value = '';
+  saveGoals();
+  calculate();
+}
+
+// ============ RENDER ============
+function calculate() {
+  const monthly = parseFloat(document.getElementById('sip-amount').value) || 25000;
+  const rate = parseFloat(document.getElementById('return-rate').value) || 12;
+  const years = parseInt(document.getElementById('years').value) || 20;
+  const inflation = parseFloat(document.getElementById('inflation').value) || 6;
+  let lumpsumInput = parseFloat(document.getElementById('lumpsum').value) || 0;
+
+  const totalInvested = monthly * 12 * years;
+  if (lumpsumInput <= 0) lumpsumInput = totalInvested;
+
+  const sipCorpus = sipFV(monthly, rate, years);
+  const lumpsumCorpus = lumpsumFV(lumpsumInput, rate, years);
+  const sipGain = sipCorpus - totalInvested;
+  const lumpsumGain = lumpsumCorpus - lumpsumInput;
+  const sipAdj = inflationAdj(sipCorpus, inflation, years);
+  const lumpsumAdj = inflationAdj(lumpsumCorpus, inflation, years);
+  const sipXirr = rate; // approximate
+
+  document.getElementById('results-card').style.display = 'block';
+  document.getElementById('projection-card').style.display = 'block';
+
+  // Result cards
+  document.getElementById('result-grid').innerHTML = `
+    <div class="result-card">
+      <div class="result-label">Total Invested</div>
+      <div class="result-value">${fmt(totalInvested)}</div>
+      <div class="result-sub">${fmt(monthly)}/mo x ${years}yr</div>
+    </div>
+    <div class="result-card">
+      <div class="result-label">SIP Corpus</div>
+      <div class="result-value highlight">${fmt(sipCorpus)}</div>
+      <div class="result-sub">Gain: ${fmt(sipGain)} (${((sipGain/totalInvested)*100).toFixed(1)}%)</div>
+    </div>
+    <div class="result-card">
+      <div class="result-label">Lumpsum Corpus</div>
+      <div class="result-value blue">${fmt(lumpsumCorpus)}</div>
+      <div class="result-sub">Gain: ${fmt(lumpsumGain)} (${((lumpsumGain/lumpsumInput)*100).toFixed(1)}%)</div>
+    </div>
+    <div class="result-card">
+      <div class="result-label">Infl-Adj SIP</div>
+      <div class="result-value">${fmt(sipAdj)}</div>
+      <div class="result-sub">Today's money (${inflation}% infl)</div>
+    </div>
+    <div class="result-card">
+      <div class="result-label">Monthly SWP @4%</div>
+      <div class="result-value green">${fmt(sipCorpus * 0.04 / 12)}</div>
+      <div class="result-sub">Withdrawal from SIP corpus</div>
+    </div>
+  `;
+
+  // Comparison bars
+  const maxCorpus = Math.max(sipCorpus, lumpsumCorpus);
+  const sipPct = maxCorpus > 0 ? (sipCorpus / maxCorpus * 100) : 0;
+  const lsPct = maxCorpus > 0 ? (lumpsumCorpus / maxCorpus * 100) : 0;
+
+  document.getElementById('compare-chart').innerHTML = `
+    <div class="bar-row">
+      <span class="bar-label">SIP</span>
+      <div class="bar-track"><div class="bar-fill sip" style="width:${sipPct}%">${fmt(sipCorpus)}</div></div>
+    </div>
+    <div class="bar-row">
+      <span class="bar-label">Lumpsum</span>
+      <div class="bar-track"><div class="bar-fill lumpsum" style="width:${lsPct}%">${fmt(lumpsumCorpus)}</div></div>
+    </div>
+  `;
+
+  document.getElementById('compare-summary').innerHTML = `
+    <div class="comp-card">
+      <div style="font-size:0.7rem;color:var(--text-dim);text-transform:uppercase">SIP Advantage</div>
+      <div class="big ${sipCorpus > lumpsumCorpus ? 'green' : 'red'}">${fmt(sipCorpus - lumpsumCorpus)}</div>
+      <div style="font-size:0.7rem;color:var(--text-dim)">${sipCorpus > lumpsumCorpus ? 'SIP wins' : 'Lumpsum wins'}</div>
+    </div>
+    <div class="comp-card">
+      <div style="font-size:0.7rem;color:var(--text-dim);text-transform:uppercase">Invested Diff</div>
+      <div class="big">${fmt(totalInvested - lumpsumInput)}</div>
+    </div>
+  `;
+
+  // Goal tracking
+  const goals = [
+    { name: '1 Crore', target: 10000000 },
+    { name: '5 Crore', target: 50000000 },
+    { name: '10 Crore', target: 100000000 },
+    { name: '2.5L/mo Income', target: 75000000 }, // 2.5L/mo needs ~75L corpus at 4% SWP
+    ...customGoals
+  ];
+
+  document.getElementById('goal-section').innerHTML = goals.map(g => {
+    const pct = Math.min(100, (sipCorpus / g.target) * 100);
+    const color = pct >= 100 ? 'var(--green)' : pct >= 50 ? 'var(--accent)' : 'var(--red)';
+    return `<div class="goal-bar">
+      <div class="goal-header"><span>${esc(g.name)} (${fmt(g.target)})</span><span>${pct.toFixed(1)}%</span></div>
+      <div class="goal-track"><div class="goal-fill" style="width:${pct}%;background:${color}"></div></div>
+    </div>`;
+  }).join('');
+
+  // Year-by-year projection
+  const rMonthly = rate / 100 / 12;
+  let tbody = '';
+  for (let y = 1; y <= years; y++) {
+    const invested = monthly * 12 * y;
+    const corpus = sipFV(monthly, rate, y);
+    const gain = corpus - invested;
+    const adj = inflationAdj(corpus, inflation, y);
+    const ls = lumpsumFV(lumpsumInput, rate, y);
+    tbody += `<tr>
+      <td>Year ${y}</td>
+      <td>${fmt(invested)}</td>
+      <td>${fmt(corpus)}</td>
+      <td>${fmt(gain)}</td>
+      <td>${fmt(adj)}</td>
+      <td>${fmt(ls)}</td>
+    </tr>`;
+  }
+  document.getElementById('projection-tbody').innerHTML = tbody;
+}
+
+// ============ PRESETS ============
+function setPreset(sip, rate, years, infl) {
+  document.getElementById('sip-amount').value = sip;
+  document.getElementById('return-rate').value = rate;
+  document.getElementById('years').value = years;
+  document.getElementById('inflation').value = infl;
+  document.getElementById('lumpsum').value = 0;
+  calculate();
+}
+
+// ============ UTILS ============
+function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ============ INIT ============
+loadGoals();
+// Auto-calculate on load with defaults
+calculate();
+
+// Recalculate on input changes
+['sip-amount','return-rate','years','inflation','lumpsum'].forEach(id => {
+  document.getElementById(id).addEventListener('input', calculate);
+});
+</script>
+</body>
+</html>
