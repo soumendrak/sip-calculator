@@ -250,10 +250,11 @@ footer a { color: var(--accent); text-decoration: none; }
 
     <div class="presets">
       <span style="font-size:0.75rem;color:var(--text-dim);margin-right:4px;">Presets:</span>
-      <button class="preset-btn" onclick="setPreset(10000,12,10,6)">10K, 12%, 10yr</button>
-      <button class="preset-btn" onclick="setPreset(25000,12,20,6)">25K, 12%, 20yr</button>
-      <button class="preset-btn" onclick="setPreset(50000,15,25,6)">50K, 15%, 25yr</button>
-      <button class="preset-btn" onclick="setPreset(15000,10,15,7)">15K, 10%, 15yr, 7% infl</button>
+      <button class="preset-btn" onclick="setPreset(10000,12,10,6,0)">10K, 12%, 10yr</button>
+      <button class="preset-btn" onclick="setPreset(25000,12,20,6,0)">25K, 12%, 20yr</button>
+      <button class="preset-btn" onclick="setPreset(50000,15,25,6,0)">50K, 15%, 25yr</button>
+      <button class="preset-btn" onclick="setPreset(15000,10,15,7,0)">15K, 10%, 15yr, 7% infl</button>
+      <button class="preset-btn" onclick="setPreset(10000,12,20,6,10)" style="border-color:var(--purple);color:var(--purple)">10K, 12%, 20yr, 10% step</button>
     </div>
 
     <div class="input-row">
@@ -273,6 +274,11 @@ footer a { color: var(--accent); text-decoration: none; }
         <label>Inflation Rate (%)</label>
         <input id="inflation" type="number" value="6" min="0" max="20" step="0.5">
         <span class="hint">0 = no adjustment</span>
+      </div>
+      <div class="input-group">
+        <label>Annual Increase (%)</label>
+        <input id="stepup" type="number" value="0" min="0" max="50" step="1">
+        <span class="hint">Yearly SIP increase (0 = flat SIP)</span>
       </div>
       <div class="input-group">
         <label>Lumpsum Amount ()</label>
@@ -342,6 +348,28 @@ function sipFV(monthly, annualRate, years) {
   return monthly * ((Math.pow(1 + r, n) - 1) / r) * (1 + r);
 }
 
+// Step-up SIP future value: SIP increases by annualInc% each year
+function sipFVStepUp(initialMonthly, annualRate, years, annualInc) {
+  if (annualInc <= 0) return sipFV(initialMonthly, annualRate, years);
+  const r = annualRate / 100 / 12;
+  let totalFV = 0;
+  let currentMonthly = initialMonthly;
+  for (let y = 1; y <= years; y++) {
+    const monthsInYear = Math.min(12, years * 12 - (y-1) * 12);
+    // FV of this year's SIP payments at end of year
+    if (r > 0) {
+      const yearFV = currentMonthly * ((Math.pow(1 + r, monthsInYear) - 1) / r) * (1 + r);
+      // Grow that FV for remaining years
+      const remainingMonths = (years - y) * 12;
+      totalFV += yearFV * Math.pow(1 + r, remainingMonths);
+    } else {
+      totalFV += currentMonthly * monthsInYear;
+    }
+    currentMonthly *= (1 + annualInc / 100);
+  }
+  return totalFV;
+}
+
 // Lumpsum future value: FV = P * (1 + r)^n
 function lumpsumFV(principal, annualRate, years) {
   const r = annualRate / 100;
@@ -379,16 +407,29 @@ function calculate() {
   const rate = parseFloat(document.getElementById('return-rate').value) || 12;
   const years = parseInt(document.getElementById('years').value) || 20;
   const inflation = parseFloat(document.getElementById('inflation').value) || 6;
+  const annualInc = parseFloat(document.getElementById('stepup').value) || 0;
   let lumpsumInput = parseFloat(document.getElementById('lumpsum').value) || 0;
 
   const totalInvested = monthly * 12 * years;
   if (lumpsumInput <= 0) lumpsumInput = totalInvested;
 
   const sipCorpus = sipFV(monthly, rate, years);
+  const sipStepUpCorpus = sipFVStepUp(monthly, rate, years, annualInc);
+
+  // Total invested with step-up
+  let stepUpTotalInvested = 0;
+  let stepMonthly = monthly;
+  for (let y = 1; y <= years; y++) {
+    stepUpTotalInvested += stepMonthly * 12;
+    stepMonthly *= (1 + annualInc / 100);
+  }
+
   const lumpsumCorpus = lumpsumFV(lumpsumInput, rate, years);
   const sipGain = sipCorpus - totalInvested;
+  const stepUpGain = sipStepUpCorpus - stepUpTotalInvested;
   const lumpsumGain = lumpsumCorpus - lumpsumInput;
   const sipAdj = inflationAdj(sipCorpus, inflation, years);
+  const stepUpAdj = inflationAdj(sipStepUpCorpus, inflation, years);
   const lumpsumAdj = inflationAdj(lumpsumCorpus, inflation, years);
   const sipXirr = rate; // approximate
 
@@ -403,9 +444,14 @@ function calculate() {
       <div class="result-sub">${fmt(monthly)}/mo x ${years}yr</div>
     </div>
     <div class="result-card">
-      <div class="result-label">SIP Corpus</div>
+      <div class="result-label">SIP Corpus (Flat)</div>
       <div class="result-value highlight">${fmt(sipCorpus)}</div>
       <div class="result-sub">Gain: ${fmt(sipGain)} (${((sipGain/totalInvested)*100).toFixed(1)}%)</div>
+    </div>
+    <div class="result-card">
+      <div class="result-label">SIP Step-Up (${annualInc}% inc)</div>
+      <div class="result-value" style="color:var(--green)">${fmt(sipStepUpCorpus)}</div>
+      <div class="result-sub">Invested: ${fmt(stepUpTotalInvested)} | Gain: ${fmt(stepUpGain)} (${((stepUpGain/stepUpTotalInvested)*100).toFixed(1)}%)</div>
     </div>
     <div class="result-card">
       <div class="result-label">Lumpsum Corpus</div>
@@ -413,26 +459,36 @@ function calculate() {
       <div class="result-sub">Gain: ${fmt(lumpsumGain)} (${((lumpsumGain/lumpsumInput)*100).toFixed(1)}%)</div>
     </div>
     <div class="result-card">
-      <div class="result-label">Infl-Adj SIP</div>
+      <div class="result-label">Infl-Adj SIP (Flat)</div>
       <div class="result-value">${fmt(sipAdj)}</div>
       <div class="result-sub">Today's money (${inflation}% infl)</div>
     </div>
     <div class="result-card">
-      <div class="result-label">Monthly SWP @4%</div>
-      <div class="result-value green">${fmt(sipCorpus * 0.04 / 12)}</div>
-      <div class="result-sub">Withdrawal from SIP corpus</div>
+      <div class="result-label">Infl-Adj Step-Up</div>
+      <div class="result-value">${fmt(stepUpAdj)}</div>
+      <div class="result-sub">Today's money (${inflation}% infl)</div>
+    </div>
+    <div class="result-card">
+      <div class="result-label">Monthly SWP @4% (Step-Up)</div>
+      <div class="result-value green">${fmt(sipStepUpCorpus * 0.04 / 12)}</div>
+      <div class="result-sub">Withdrawal from step-up corpus</div>
     </div>
   `;
 
-  // Comparison bars
-  const maxCorpus = Math.max(sipCorpus, lumpsumCorpus);
+  // Comparison bars (3: Flat SIP vs Step-Up SIP vs Lumpsum)
+  const maxCorpus = Math.max(sipCorpus, sipStepUpCorpus, lumpsumCorpus);
   const sipPct = maxCorpus > 0 ? (sipCorpus / maxCorpus * 100) : 0;
+  const stepUpPct = maxCorpus > 0 ? (sipStepUpCorpus / maxCorpus * 100) : 0;
   const lsPct = maxCorpus > 0 ? (lumpsumCorpus / maxCorpus * 100) : 0;
 
   document.getElementById('compare-chart').innerHTML = `
     <div class="bar-row">
-      <span class="bar-label">SIP</span>
+      <span class="bar-label">SIP Flat</span>
       <div class="bar-track"><div class="bar-fill sip" style="width:${sipPct}%">${fmt(sipCorpus)}</div></div>
+    </div>
+    <div class="bar-row">
+      <span class="bar-label">SIP Step-Up</span>
+      <div class="bar-track"><div class="bar-fill" style="width:${stepUpPct}%;background:var(--purple);">${fmt(sipStepUpCorpus)}</div></div>
     </div>
     <div class="bar-row">
       <span class="bar-label">Lumpsum</span>
@@ -442,13 +498,19 @@ function calculate() {
 
   document.getElementById('compare-summary').innerHTML = `
     <div class="comp-card">
+      <div style="font-size:0.7rem;color:var(--text-dim);text-transform:uppercase">Step-Up vs Flat</div>
+      <div class="big ${sipStepUpCorpus > sipCorpus ? 'green' : 'red'}">${fmt(sipStepUpCorpus - sipCorpus)}</div>
+      <div style="font-size:0.7rem;color:var(--text-dim)">${sipStepUpCorpus > sipCorpus ? 'Step-Up wins' : 'Flat wins'}</div>
+    </div>
+    <div class="comp-card">
+      <div style="font-size:0.7rem;color:var(--text-dim);text-transform:uppercase">Extra Invested</div>
+      <div class="big">${fmt(stepUpTotalInvested - totalInvested)}</div>
+      <div style="font-size:0.7rem;color:var(--text-dim)">Additional amount with step-up</div>
+    </div>
+    <div class="comp-card">
       <div style="font-size:0.7rem;color:var(--text-dim);text-transform:uppercase">SIP Advantage</div>
       <div class="big ${sipCorpus > lumpsumCorpus ? 'green' : 'red'}">${fmt(sipCorpus - lumpsumCorpus)}</div>
       <div style="font-size:0.7rem;color:var(--text-dim)">${sipCorpus > lumpsumCorpus ? 'SIP wins' : 'Lumpsum wins'}</div>
-    </div>
-    <div class="comp-card">
-      <div style="font-size:0.7rem;color:var(--text-dim);text-transform:uppercase">Invested Diff</div>
-      <div class="big">${fmt(totalInvested - lumpsumInput)}</div>
     </div>
   `;
 
@@ -492,11 +554,12 @@ function calculate() {
 }
 
 // ============ PRESETS ============
-function setPreset(sip, rate, years, infl) {
+function setPreset(sip, rate, years, infl, step) {
   document.getElementById('sip-amount').value = sip;
   document.getElementById('return-rate').value = rate;
   document.getElementById('years').value = years;
   document.getElementById('inflation').value = infl;
+  document.getElementById('stepup').value = step || 0;
   document.getElementById('lumpsum').value = 0;
   calculate();
 }
@@ -510,7 +573,7 @@ loadGoals();
 calculate();
 
 // Recalculate on input changes
-['sip-amount','return-rate','years','inflation','lumpsum'].forEach(id => {
+['sip-amount','return-rate','years','inflation','stepup','lumpsum'].forEach(id => {
   document.getElementById(id).addEventListener('input', calculate);
 });
 </script>
